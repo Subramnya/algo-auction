@@ -57,6 +57,16 @@ body {
   color: #92400e;
 }
 
+.error-badge {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fca5a5;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -190,6 +200,10 @@ tbody td:last-child {
   width: 145px;
 }
 
+.col-algo {
+  width: 160px;
+}
+
 td input {
   width: 100%;
   height: 38px;
@@ -227,6 +241,13 @@ td input.num-input {
 
 .remaining-cell.positive {
   color: #15803d;
+}
+
+td input.input-error {
+  background: #fef2f2;
+  border-color: #dc2626;
+  color: #b91c1c;
+  font-weight: 600;
 }
 
 /* Full Screen Mode: fit all 30 teams in one screen without scrolling */
@@ -319,7 +340,16 @@ body.fullscreen-mode .col-team-name {
 }
 
 body.fullscreen-mode .col-num {
-  width: 14%;
+  width: 11.5%;
+}
+
+body.fullscreen-mode .col-algo {
+  width: 13%;
+}
+
+body.fullscreen-mode .error-badge {
+  font-size: 0.72rem;
+  padding: 2px 8px;
 }
 
 body.fullscreen-mode td input {

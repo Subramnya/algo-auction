@@ -1,11 +1,9 @@
 const STORAGE_KEY = "algo_auction_evaluation_v1";
-const LAST_FOCUS_KEY = "algo_auction_last_focus_v1";
 const DEFAULT_TEAM_COUNT = 30;
-const EDITABLE_FIELDS = ["teamName", "totalAmount", "auction1", "auction2", "algorithmOwned"];
+const EDITABLE_FIELDS = ["teamName", "totalAmount", "auction1", "auction2"];
 
 const tableBody = document.getElementById("tableBody");
 const saveStatus = document.getElementById("saveStatus");
-const algoError = document.getElementById("algoError");
 const fullscreenBtn = document.getElementById("fullscreenBtn");
 const saveBtn = document.getElementById("saveBtn");
 const addTeamBtn = document.getElementById("addTeamBtn");
@@ -21,8 +19,7 @@ function createDefaultTeams(count = DEFAULT_TEAM_COUNT) {
     teamName: "",
     totalAmount: "",
     auction1: "",
-    auction2: "",
-    algorithmOwned: ""
+    auction2: ""
   }));
 }
 
@@ -69,8 +66,7 @@ function loadTeams() {
         teamName: item.teamName ?? "",
         totalAmount: item.totalAmount ?? "",
         auction1: item.auction1 ?? "",
-        auction2: item.auction2 ?? "",
-        algorithmOwned: item.algorithmOwned ?? ""
+        auction2: item.auction2 ?? ""
       }));
     }
   } catch (err) {
@@ -108,50 +104,6 @@ function updateRemainingCell(rowIndex, cellEl) {
     cellEl.classList.add("negative");
   } else if (hasAnyValue && remaining >= 0) {
     cellEl.classList.add("positive");
-  }
-}
-
-function validateAlgorithms() {
-  const occurrences = new Map();
-  const duplicateRows = new Set();
-  const duplicateNumbers = new Set();
-
-  teams.forEach((team, rowIndex) => {
-    const tokens = String(team.algorithmOwned || "")
-      .split(",")
-      .map((part) => part.trim())
-      .filter((part) => part !== "");
-
-    tokens.forEach((token) => {
-      const normalized = String(Number(token));
-      if (!occurrences.has(normalized)) {
-        occurrences.set(normalized, []);
-      }
-      occurrences.get(normalized).push(rowIndex);
-    });
-  });
-
-  occurrences.forEach((rows, num) => {
-    if (rows.length > 1) {
-      duplicateNumbers.add(num);
-      rows.forEach((r) => duplicateRows.add(r));
-    }
-  });
-
-  Array.from(tableBody.children).forEach((row, index) => {
-    const algoInput = row.querySelector('input[data-field="algorithmOwned"]');
-    if (algoInput) {
-      algoInput.classList.toggle("input-error", duplicateRows.has(index));
-    }
-  });
-
-  if (duplicateNumbers.size > 0) {
-    const list = Array.from(duplicateNumbers).join(", ");
-    algoError.textContent = `Error: Number ${list} has been repeated`;
-    algoError.hidden = false;
-  } else {
-    algoError.textContent = "";
-    algoError.hidden = true;
   }
 }
 
@@ -244,11 +196,6 @@ function createInputCell(rowIndex, field, isNumeric, placeholder, remainingCell)
   }
 
   input.addEventListener("focus", () => {
-    try {
-      localStorage.setItem(LAST_FOCUS_KEY, JSON.stringify({ rowIndex, field }));
-    } catch (err) {
-      // Ignore storage errors for focus tracking
-    }
     requestAnimationFrame(() => input.select());
   });
 
@@ -258,18 +205,10 @@ function createInputCell(rowIndex, field, isNumeric, placeholder, remainingCell)
       if (cleaned !== input.value) {
         input.value = cleaned;
       }
-    } else if (field === "algorithmOwned") {
-      const cleaned = input.value.replace(/[^0-9,\s]/g, "");
-      if (cleaned !== input.value) {
-        input.value = cleaned;
-      }
     }
     teams[rowIndex][field] = input.value;
     updateRemainingCell(rowIndex, remainingCell);
-    if (field === "algorithmOwned") {
-      validateAlgorithms();
-    }
-    saveTeams();
+    setStatus("Unsaved changes", "unsaved");
   });
 
   input.addEventListener("keydown", (event) => {
@@ -302,13 +241,10 @@ function renderTable() {
     const totalTd = createInputCell(index, "totalAmount", true, "0", remainingTd);
     const auction1Td = createInputCell(index, "auction1", true, "0", remainingTd);
     const auction2Td = createInputCell(index, "auction2", true, "0", remainingTd);
-    const algoTd = createInputCell(index, "algorithmOwned", false, "e.g. 1, 2", remainingTd);
 
-    tr.append(snoTd, teamNoTd, teamNameTd, totalTd, auction1Td, auction2Td, remainingTd, algoTd);
+    tr.append(snoTd, teamNoTd, teamNameTd, totalTd, auction1Td, auction2Td, remainingTd);
     tableBody.appendChild(tr);
   });
-
-  validateAlgorithms();
 }
 
 function addTeam() {
@@ -319,8 +255,7 @@ function addTeam() {
     teamName: "",
     totalAmount: "",
     auction1: "",
-    auction2: "",
-    algorithmOwned: ""
+    auction2: ""
   });
   renderTable();
   saveTeams();
@@ -328,7 +263,7 @@ function addTeam() {
 }
 
 function exportCsv() {
-  const headers = ["S.No", "Team Number", "Team Name", "Total Amount", "Auction 1", "Auction 2", "Remaining", "Algorithm Owned"];
+  const headers = ["S.No", "Team Number", "Team Name", "Total Amount", "Auction 1", "Auction 2", "Remaining"];
   const rows = teams.map((team) => [
     team.sno,
     team.teamNumber,
@@ -336,8 +271,7 @@ function exportCsv() {
     parseAmount(team.totalAmount),
     parseAmount(team.auction1),
     parseAmount(team.auction2),
-    formatNumber(calculateRemaining(team)),
-    `"${String(team.algorithmOwned || "").replace(/"/g, '""')}"`
+    formatNumber(calculateRemaining(team))
   ]);
 
   const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
@@ -357,7 +291,6 @@ function resetAll() {
   }
   teams = createDefaultTeams(DEFAULT_TEAM_COUNT);
   localStorage.removeItem(STORAGE_KEY);
-  localStorage.removeItem(LAST_FOCUS_KEY);
   renderTable();
   setStatus("Reset to 30 teams");
 }
@@ -394,22 +327,8 @@ addTeamBtn.addEventListener("click", addTeam);
 exportCsvBtn.addEventListener("click", exportCsv);
 resetBtn.addEventListener("click", resetAll);
 
-window.addEventListener("beforeunload", saveTeams);
-
 teams = loadTeams();
 renderTable();
 if (localStorage.getItem(STORAGE_KEY)) {
   setStatus("Loaded saved data", "saved");
-}
-
-try {
-  const lastFocusRaw = localStorage.getItem(LAST_FOCUS_KEY);
-  if (lastFocusRaw) {
-    const { rowIndex, field } = JSON.parse(lastFocusRaw);
-    if (Number.isInteger(rowIndex) && rowIndex >= 0 && rowIndex < teams.length && EDITABLE_FIELDS.includes(field)) {
-      focusCell(rowIndex, field);
-    }
-  }
-} catch (err) {
-  // Ignore invalid focus state
 }
